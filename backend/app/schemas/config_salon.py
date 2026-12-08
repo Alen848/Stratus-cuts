@@ -11,6 +11,7 @@ class ConfigSalonUpdate(BaseModel):
     reservas_online:      Optional[bool] = True
     max_dias_anticipacion: Optional[int] = 60
     min_hs_anticipacion:  Optional[int] = 1
+    intervalo_segun_duracion: Optional[bool] = None   # None = no cambiar
 
     # ── Mercado Pago ─────────────────────────────────────────────────────────
     mp_activo:        Optional[bool] = None
@@ -44,6 +45,7 @@ class ConfigSalonOut(BaseModel):
     reservas_online:      bool
     max_dias_anticipacion: int
     min_hs_anticipacion:  int
+    intervalo_segun_duracion: bool
 
     # ── Mercado Pago (NUNCA se devuelve el access token) ─────────────────────
     mp_activo:        bool

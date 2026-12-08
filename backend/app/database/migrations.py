@@ -29,6 +29,7 @@ COLUMNS_TO_ADD = {
         "config_password_hash":  "VARCHAR(255) NULL",
         "sheets_activo":         "BOOLEAN NOT NULL DEFAULT 0",
         "sheets_spreadsheet_id": "VARCHAR(100) NULL",
+        "intervalo_segun_duracion": "BOOLEAN NOT NULL DEFAULT 0",
     },
     "turnos": {
         "monto_total":      "FLOAT NULL",
@@ -72,6 +73,15 @@ COLUMNS_TO_ADD = {
 # `create_all` tampoco cambia el TIPO de una columna que ya existe, así que las
 # ampliaciones de VARCHAR van acá. Solo aplica a MySQL: SQLite ignora el largo
 # declarado de un VARCHAR, así que ahí no hay nada que hacer.
+# Datos a cargar UNA sola vez, justo después de crear la columna. Como la
+# columna recién creada solo existe una vez, nunca pisa cambios posteriores.
+BACKFILL_AL_CREAR = {
+    # Pedido del dueño de Blue Moon (dic 2026): horarios según la duración
+    ("config_salon", "intervalo_segun_duracion"):
+        "UPDATE config_salon SET intervalo_segun_duracion = 1 "
+        "WHERE salon_id IN (SELECT id FROM salones WHERE slug = 'blue-moon')",
+}
+
 COLUMNS_TO_WIDEN = {
     "servicios": {
         # Las descripciones son listas de beneficios de varias líneas: 255 era poco
@@ -92,6 +102,9 @@ def run_migrations(engine) -> None:
             for col, ddl in columns.items():
                 if col not in existing_cols:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
+                    backfill = BACKFILL_AL_CREAR.get((table, col))
+                    if backfill:
+                        conn.execute(text(backfill))
 
         if engine.dialect.name == "mysql":
             for table, columns in COLUMNS_TO_WIDEN.items():

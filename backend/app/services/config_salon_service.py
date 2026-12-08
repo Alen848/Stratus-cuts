@@ -22,6 +22,7 @@ def get_config(db: Session, salon_id: int) -> ConfigSalonOut:
         reservas_online=cfg.reservas_online if cfg else True,
         max_dias_anticipacion=cfg.max_dias_anticipacion if cfg else 60,
         min_hs_anticipacion=cfg.min_hs_anticipacion if cfg else 1,
+        intervalo_segun_duracion=bool(cfg and cfg.intervalo_segun_duracion),
         # Mercado Pago — el token nunca se devuelve, solo si está configurado
         mp_activo=cfg.mp_activo if cfg else False,
         mp_configurado=bool(cfg and cfg.mp_access_token),
@@ -108,6 +109,8 @@ def update_config(db: Session, salon_id: int, data: ConfigSalonUpdate) -> Config
         _apply_mp_fields(cfg, data)
         _apply_transferencia_fields(cfg, data)
         _apply_webhook_fields(cfg, data)
+        if data.intervalo_segun_duracion is not None:
+            cfg.intervalo_segun_duracion = data.intervalo_segun_duracion
     else:
         cfg = ConfigSalon(
             salon_id=salon_id,
@@ -121,6 +124,8 @@ def update_config(db: Session, salon_id: int, data: ConfigSalonUpdate) -> Config
         _apply_mp_fields(cfg, data)
         _apply_transferencia_fields(cfg, data)
         _apply_webhook_fields(cfg, data)
+        if data.intervalo_segun_duracion is not None:
+            cfg.intervalo_segun_duracion = data.intervalo_segun_duracion
         db.add(cfg)
 
     db.commit()

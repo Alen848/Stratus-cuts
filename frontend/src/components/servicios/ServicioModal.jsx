@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
+import { configSalon as configSalonApi } from '../../api/api';
 
 const defaultForm = {
   nombre: '', descripcion: '', precio: '', duracion_minutos: '', categoria_id: '',
@@ -16,7 +17,16 @@ export default function ServicioModal({
 }) {
   const [form, setForm]       = useState(defaultForm);
   const [loading, setLoading] = useState(false);
+  // Si el salón ofrece horarios "según la duración" para los servicios sin valor propio
+  const [segunDuracion, setSegunDuracion] = useState(false);
   const isEdit = Boolean(servicio);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    configSalonApi.get()
+      .then(r => setSegunDuracion(Boolean(r.data?.intervalo_segun_duracion)))
+      .catch(() => setSegunDuracion(false));
+  }, [isOpen]);
 
   useEffect(() => {
     if (servicio) {
@@ -60,6 +70,18 @@ export default function ServicioModal({
   const categoriaElegida = categorias.find(c => String(c.id) === String(form.categoria_id));
   const esDeJornada = Boolean(categoriaElegida?.es_evento);
   const intervaloJornada = categoriaElegida?.intervalo_minutos || 60;
+  const duracion = Number(form.duracion_minutos) || 0;
+
+  // Qué pasa si no se elige nada (mismo orden que el backend)
+  const textoPorDefecto = segunDuracion && duracion > 0
+    ? `Según la duración (cada ${duracion} min)`
+    : esDeJornada
+      ? `Como la jornada (cada ${intervaloJornada} min)`
+      : 'Cada 1 hora';
+  // "Cada 1 hora" se ofrece aparte solo si no es ya lo que pasa por defecto
+  const opcionesIntervalo = textoPorDefecto === 'Cada 1 hora'
+    ? [15, 20, 30, 45]
+    : [15, 20, 30, 45, 60];
 
   // Aviso importante: un profesional sin servicios asignados hoy "hace todos".
   // Si lo marcamos acá, pasa a hacer SOLO los que tenga asignados, así que
@@ -149,10 +171,8 @@ export default function ServicioModal({
             value={form.intervalo_minutos}
             onChange={e => set('intervalo_minutos', e.target.value)}
           >
-            <option value="">
-              {esDeJornada ? `Como la jornada (cada ${intervaloJornada} min)` : 'Cada 1 hora'}
-            </option>
-            {[15, 20, 30, 45, ...(esDeJornada ? [60] : [])].map(m => (
+            <option value="">{textoPorDefecto}</option>
+            {opcionesIntervalo.map(m => (
               <option key={m} value={m}>{m === 60 ? 'Cada 1 hora' : `Cada ${m} minutos`}</option>
             ))}
           </Input>

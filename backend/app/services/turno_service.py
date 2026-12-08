@@ -422,8 +422,9 @@ def get_intervalo_servicio(db: Session, servicio_id: int, salon_id: int, servici
     """
     Cada cuántos minutos se ofrece un turno de arranque.
 
-    Por servicio: manda el que se le cargó al servicio; si no tiene y pertenece
-    a una categoría evento, el de esa jornada; si no, 60 (como siempre). Con varios servicios elegidos se usa el intervalo MÁS LARGO, para
+    Por servicio: manda el que se le cargó al servicio. Si no tiene: si el
+    salón eligió "según la duración", cada `duracion_minutos`; si no, el de la
+    jornada (categoría evento); si no, 60 (como siempre). Con varios servicios elegidos se usa el intervalo MÁS LARGO, para
     respetar al que el salón quiere solo en horarios más espaciados.
 
     Se resuelve en el backend a propósito y no se acepta como parámetro del
@@ -438,10 +439,16 @@ def get_intervalo_servicio(db: Session, servicio_id: int, salon_id: int, servici
         Servicio.id.in_(ids),
         Servicio.salon_id == salon_id,
     ).all()
+    from app.models.config_salon import ConfigSalon
+
+    segun_duracion = bool(db.query(ConfigSalon.intervalo_segun_duracion).filter(
+        ConfigSalon.salon_id == salon_id,
+    ).scalar())
     intervalos = []
     for servicio in servicios:
         jornada = servicio.categoria.intervalo_minutos if servicio.categoria else None
-        intervalos.append(servicio.intervalo_minutos or jornada or INTERVALO_DEFAULT)
+        por_duracion = (servicio.duracion_minutos or None) if segun_duracion else None
+        intervalos.append(servicio.intervalo_minutos or por_duracion or jornada or INTERVALO_DEFAULT)
     return max(intervalos) if intervalos else INTERVALO_DEFAULT
 
 

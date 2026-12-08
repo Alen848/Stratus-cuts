@@ -13,6 +13,9 @@ class ConfigSalon(Base):
     reservas_online       = Column(Boolean, default=True)
     max_dias_anticipacion = Column(Integer, default=60)
     min_hs_anticipacion   = Column(Integer, default=1)
+    # Servicios sin intervalo propio ofrecen horarios cada "duración del servicio"
+    # minutos (en vez de la jornada o la hora fija).
+    intervalo_segun_duracion = Column(Boolean, default=False, nullable=False)
 
     # ── Integración Mercado Pago (credenciales propias del salón) ────────────
     mp_activo         = Column(Boolean, default=False, nullable=False)  # interruptor maestro
