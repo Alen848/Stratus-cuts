@@ -56,9 +56,10 @@ export default function ServicioModal({
 
   const activos = empleados.filter(e => e.activo !== false);
 
-  // En una jornada especial el intervalo lo define la categoría, no el servicio
+  // Sin valor propio, un servicio de jornada especial usa el intervalo de la jornada
   const categoriaElegida = categorias.find(c => String(c.id) === String(form.categoria_id));
   const esDeJornada = Boolean(categoriaElegida?.es_evento);
+  const intervaloJornada = categoriaElegida?.intervalo_minutos || 60;
 
   // Aviso importante: un profesional sin servicios asignados hoy "hace todos".
   // Si lo marcamos acá, pasa a hacer SOLO los que tenga asignados, así que
@@ -147,17 +148,16 @@ export default function ServicioModal({
             as="select"
             value={form.intervalo_minutos}
             onChange={e => set('intervalo_minutos', e.target.value)}
-            disabled={esDeJornada}
           >
-            <option value="">Cada 1 hora</option>
-            {[15, 20, 30, 45].map(m => (
-              <option key={m} value={m}>Cada {m} minutos</option>
+            <option value="">
+              {esDeJornada ? `Como la jornada (cada ${intervaloJornada} min)` : 'Cada 1 hora'}
+            </option>
+            {[15, 20, 30, 45, ...(esDeJornada ? [60] : [])].map(m => (
+              <option key={m} value={m}>{m === 60 ? 'Cada 1 hora' : `Cada ${m} minutos`}</option>
             ))}
           </Input>
           <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '4px 0 0', lineHeight: 1.4 }}>
-            {esDeJornada
-              ? `Este servicio es de la jornada "${categoriaElegida.nombre}": usa el intervalo de la jornada.`
-              : 'Cada cuánto se ofrece un horario al reservar este servicio desde la página.'}
+            Cada cuánto se ofrece un horario al reservar este servicio desde la página.
           </p>
         </div>
         {/* Profesionales que realizan este servicio */}
