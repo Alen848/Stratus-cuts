@@ -95,7 +95,7 @@ def public_disponibilidad(
     hora tope que el profesional tenga en alguno de ellos.
     """
     salon = _get_salon(slug, db)
-    intervalo = turno_service.get_intervalo_servicio(db, servicio_id, salon.id)
+    intervalo = turno_service.get_intervalo_servicio(db, servicio_id, salon.id, servicios_ids)
     return turno_service.get_horarios_semanales(
         db, empleado_id, fecha_inicio, salon_id=salon.id,
         duracion=duracion, intervalo=intervalo,

@@ -15,6 +15,9 @@ class Servicio(Base):
     descripcion      = Column(String(1000))
     duracion_minutos = Column(Integer, nullable=False)
     precio           = Column(Float, nullable=False)
+    # Cada cuántos minutos se ofrece un horario de inicio al reservar online.
+    # None = cada 60 (de siempre). En categorías evento manda la jornada.
+    intervalo_minutos = Column(Integer, nullable=True)
 
     # Relaciones
     turnos    = relationship("TurnoServicio", back_populates="servicio")

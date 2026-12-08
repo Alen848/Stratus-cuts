@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 
 const defaultForm = {
   nombre: '', descripcion: '', precio: '', duracion_minutos: '', categoria_id: '',
+  intervalo_minutos: '',   // '' = cada 1 hora (default del backend)
   empleado_ids: [],
   horas_limite: {},   // { empleado_id: 'HH:MM' } — hasta qué hora toma este servicio
 };
@@ -25,6 +26,7 @@ export default function ServicioModal({
         precio:           String(servicio.precio    ?? ''),
         duracion_minutos: String(servicio.duracion_minutos ?? ''),
         categoria_id:     servicio.categoria_id ? String(servicio.categoria_id) : '',
+        intervalo_minutos: servicio.intervalo_minutos ? String(servicio.intervalo_minutos) : '',
         empleado_ids:     servicio.empleado_ids || [],
         // El backend devuelve 'HH:MM:SS'; el input type=time trabaja con 'HH:MM'
         horas_limite: Object.fromEntries(
@@ -54,6 +56,10 @@ export default function ServicioModal({
 
   const activos = empleados.filter(e => e.activo !== false);
 
+  // En una jornada especial el intervalo lo define la categoría, no el servicio
+  const categoriaElegida = categorias.find(c => String(c.id) === String(form.categoria_id));
+  const esDeJornada = Boolean(categoriaElegida?.es_evento);
+
   // Aviso importante: un profesional sin servicios asignados hoy "hace todos".
   // Si lo marcamos acá, pasa a hacer SOLO los que tenga asignados, así que
   // desaparece del resto de los servicios. Hay que decirlo antes de guardar.
@@ -70,6 +76,7 @@ export default function ServicioModal({
         precio:           Number(form.precio),
         duracion_minutos: Number(form.duracion_minutos),
         categoria_id:     form.categoria_id ? Number(form.categoria_id) : null,
+        intervalo_minutos: form.intervalo_minutos ? Number(form.intervalo_minutos) : null,
         empleado_ids:     form.empleado_ids,
         // Solo de los profesionales marcados y con hora cargada
         horas_limite: Object.fromEntries(
@@ -133,6 +140,25 @@ export default function ServicioModal({
             onChange={e => set('duracion_minutos', e.target.value)}
             required
           />
+        </div>
+        <div>
+          <Input
+            label="Horarios de reserva online"
+            as="select"
+            value={form.intervalo_minutos}
+            onChange={e => set('intervalo_minutos', e.target.value)}
+            disabled={esDeJornada}
+          >
+            <option value="">Cada 1 hora</option>
+            {[15, 20, 30, 45].map(m => (
+              <option key={m} value={m}>Cada {m} minutos</option>
+            ))}
+          </Input>
+          <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '4px 0 0', lineHeight: 1.4 }}>
+            {esDeJornada
+              ? `Este servicio es de la jornada "${categoriaElegida.nombre}": usa el intervalo de la jornada.`
+              : 'Cada cuánto se ofrece un horario al reservar este servicio desde la página.'}
+          </p>
         </div>
         {/* Profesionales que realizan este servicio */}
         <div>

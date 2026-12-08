@@ -58,6 +58,8 @@ COLUMNS_TO_ADD = {
     "servicios": {
         # Agrupador opcional: los servicios sin categoría se muestran sueltos
         "categoria_id": "INTEGER NULL",
+        # Cada cuántos minutos se ofrece un horario (NULL = 60)
+        "intervalo_minutos": "INTEGER NULL",
     },
     "empleado_servicios": {
         # Hora tope por profesional para un servicio puntual

@@ -14,8 +14,8 @@ ARG_TZ = timezone(timedelta(hours=-3))
 # Estados que liberan el horario (no ocupan slot ni generan conflicto)
 ESTADOS_LIBERAN_SLOT = ("cancelado", "expirado")
 
-# Cada cuántos minutos se ofrece un turno de arranque, salvo que un evento
-# especial defina el suyo propio.
+# Cada cuántos minutos se ofrece un turno de arranque cuando el servicio no
+# define el suyo (ni pertenece a un evento especial con intervalo propio).
 INTERVALO_DEFAULT = 60
 
 
@@ -418,26 +418,32 @@ def confirmar_sena_transferencia(db: Session, turno_id: int, salon_id: int):
 
 # ─── Disponibilidad Semanal ──────────────────────────────────────────────────
 
-def get_intervalo_servicio(db: Session, servicio_id: int, salon_id: int) -> int:
+def get_intervalo_servicio(db: Session, servicio_id: int, salon_id: int, servicios_ids=None) -> int:
     """
-    Cada cuántos minutos se ofrece un turno de arranque para este servicio.
+    Cada cuántos minutos se ofrece un turno de arranque.
 
-    Por defecto 60 (un turno por hora, como siempre). Si el servicio pertenece a
-    una categoría marcada como evento, manda el intervalo de esa jornada: así el
-    dueño puede meter, por ejemplo, turnos cada 20 minutos ese día puntual.
+    Por servicio: si pertenece a una categoría evento manda el intervalo de esa
+    jornada; si no, el que se le cargó al servicio; si no tiene, 60 (como
+    siempre). Con varios servicios elegidos se usa el intervalo MÁS LARGO, para
+    respetar al que el salón quiere solo en horarios más espaciados.
 
     Se resuelve en el backend a propósito y no se acepta como parámetro del
     cliente, para que nadie pueda pedir un intervalo arbitrario.
     """
-    if not servicio_id:
+    ids = set(servicios_ids or [])
+    if servicio_id:
+        ids.add(servicio_id)
+    if not ids:
         return INTERVALO_DEFAULT
-    servicio = db.query(Servicio).filter(
-        Servicio.id == servicio_id,
+    servicios = db.query(Servicio).filter(
+        Servicio.id.in_(ids),
         Servicio.salon_id == salon_id,
-    ).first()
-    if not servicio or not servicio.categoria:
-        return INTERVALO_DEFAULT
-    return servicio.categoria.intervalo_minutos or INTERVALO_DEFAULT
+    ).all()
+    intervalos = []
+    for servicio in servicios:
+        evento = servicio.categoria.intervalo_minutos if servicio.categoria else None
+        intervalos.append(evento or servicio.intervalo_minutos or INTERVALO_DEFAULT)
+    return max(intervalos) if intervalos else INTERVALO_DEFAULT
 
 
 def validar_hora_limite(db: Session, empleado_id: int, servicios_ids, fecha_hora: datetime, duracion: int):
